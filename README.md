@@ -89,6 +89,15 @@ Users double-click `g-drive-cleanup.exe` once and answer "Yes": it copies itself
 needed. Double-clicking it again offers to remove the menu. On Windows 11 the entry is under "Show more
 options". The exe is not signed, so SmartScreen may warn the first time it is run.
 
+The Windows build embeds a manifest and version info from the `rsrc_windows_*.syso` files, which `go build`
+picks up by itself. The manifest declares Windows 7–11 support, so Windows does not ask whether the program
+"ran correctly" after it is used, and gives the dialogs the current look and high-DPI support. After changing
+`winres/winres.json`, regenerate them with:
+
+```sh
+go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64,arm64
+```
+
 ## Running
 
 ```sh
