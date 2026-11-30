@@ -58,13 +58,31 @@ entry to the Explorer right-click menu for files and folders, with "Move to arch
 moving, also when many items are selected, and shows errors in a dialog. Unlike the scripts it never refuses
 a name clash: the moved item gets a timestamp added to its name instead.
 
-Build it on any OS with Go 1.22 or later (standard library only):
+Build it with Go 1.22 or later (standard library only). Any OS can build for any other, so all three can
+be made on one machine:
 
 ```sh
 cd tools/g-drive-cleanup
 go test ./...
+
+# Windows: -H=windowsgui gives dialogs and no console window
 GOOS=windows GOARCH=amd64 go build -ldflags "-H=windowsgui -s -w" -o g-drive-cleanup.exe .
+
+# Linux
+GOOS=linux GOARCH=amd64 go build -ldflags "-s -w" -o g-drive-cleanup-linux .
+
+# macOS: arm64 for Apple silicon, amd64 for Intel Macs
+GOOS=darwin GOARCH=arm64 go build -ldflags "-s -w" -o g-drive-cleanup-macos-arm64 .
+GOOS=darwin GOARCH=amd64 go build -ldflags "-s -w" -o g-drive-cleanup-macos-amd64 .
 ```
+
+`GOARCH=arm64` also builds for ARM Windows and Linux machines. On a Windows build machine, set the
+variables in PowerShell first, e.g. `$env:GOOS="linux"; $env:GOARCH="amd64"`, then run `go build`.
+
+The Linux and macOS builds are command-line tools: the same `archive|trash|restore PATH...` commands, with the
+question asked in the terminal (`-y` skips it). The right-click menu is Windows-only, so `install` reports
+that it is not available there. macOS blocks unsigned programs that were downloaded; remove the quarantine
+flag with `xattr -d com.apple.quarantine g-drive-cleanup-macos-arm64`, or build on the Mac itself.
 
 Users double-click `g-drive-cleanup.exe` once and answer "Yes": it copies itself to
 `%LOCALAPPDATA%\Programs\g-drive-cleanup\` and adds the menu under `HKEY_CURRENT_USER`, so no admin rights are
