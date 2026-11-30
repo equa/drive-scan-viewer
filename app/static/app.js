@@ -715,8 +715,17 @@ $$("[data-kind]").forEach((b) => b.addEventListener("click", () => {
 $("#older").addEventListener("change", (e) => { state.find.older = e.target.value; refind(); });
 $("#ext").addEventListener("input", (e) => { state.find.ext = e.target.value; refind(); });
 $("#q").addEventListener("input", (e) => { state.find.q = e.target.value; refind(); });
+$("#infoButton").addEventListener("click", () => $("#info").showModal());
+// Shown by itself on the first visit; remembered per browser once closed
+const INFO_SEEN = "infoSeen";
+$("#info").addEventListener("close", () => {
+  try { localStorage.setItem(INFO_SEEN, "1"); } catch {}
+});
+try {
+  if (!localStorage.getItem(INFO_SEEN)) $("#info").showModal();
+} catch {}
 document.addEventListener("keydown", (e) => {
-  if (e.target.matches("input, select")) return;
+  if (e.target.matches("input, select") || $("#info").open) return;
   if (e.key === "Backspace" || (e.altKey && e.key === "ArrowUp")) { e.preventDefault(); goUp(); }
 });
 window.addEventListener("popstate", () => applyHash());

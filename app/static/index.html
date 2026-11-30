@@ -11,6 +11,7 @@
 <header>
   <h1>NAS Usage</h1>
   <span class="readonly" title="This tool only shows scan results. Clean up on the NAS itself.">Read-only overview: nothing can be changed or deleted here</span>
+  <button id="infoButton" class="btn info" aria-haspopup="dialog">Important info</button>
   <div class="dropdown" id="scanPicker">
     <button id="scanButton" class="btn" aria-haspopup="true">Select scans…</button>
     <div class="menu" id="scanMenu" hidden></div>
@@ -96,6 +97,15 @@
   </section>
 </main>
 
+<dialog id="info" aria-labelledby="infoTitle">
+  <h2 id="infoTitle">Important info</h2>
+  <p><b>This is a snapshot, not a live view.</b> The drive is scanned now and then, and this page shows the
+    result of the latest scan. When it was made is shown at the top, next to the scan picker.</p>
+  <p><b>Your cleanup does not show here right away.</b> Files and folders you delete, archive or move to the
+    trash keep showing, with their old sizes, until the next scan has been made.</p>
+  <p>Nothing can be changed from this page. Do the cleanup on the drive itself.</p>
+  <form method="dialog"><button class="btn" autofocus>OK</button></form>
+</dialog>
 <div id="tooltip" hidden></div>
 <div id="toast" hidden></div>
 <div id="busy" hidden><div class="spinner"></div><span id="busyText">Loading…</span></div>

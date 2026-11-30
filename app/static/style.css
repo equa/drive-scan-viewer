@@ -58,6 +58,18 @@ header h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 700; }
 .readonly {
   font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px;
 }
+.btn.info { border-color: var(--here); color: var(--here); font-weight: 600; }
+
+#info {
+  max-width: min(480px, calc(100vw - 32px)); padding: 18px 22px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 8px 24px #0004;
+}
+#info::backdrop { background: #0006; }
+#info h2 { font-size: 16px; margin: 0 0 10px; }
+#info p { margin: 0 0 10px; }
+#info form { text-align: right; margin-top: 14px; }
+
 .btn, select, input[type=text], input[type=search] {
   background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px;
 }
