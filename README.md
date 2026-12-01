@@ -86,7 +86,9 @@ flag with `xattr -d com.apple.quarantine g-drive-cleanup-macos-arm64`, or build 
 
 Users double-click `g-drive-cleanup.exe` once and answer "Yes": it copies itself to
 `%LOCALAPPDATA%\Programs\g-drive-cleanup\` and adds the menu under `HKEY_CURRENT_USER`, so no admin rights are
-needed. Double-clicking it again offers to remove the menu. On Windows 11 the entry is under "Show more
+needed. Double-clicking it again offers to remove the menu; to update, remove it and then double-click the
+new exe to add it again. The menu shows for any selection, also files of mixed types, files together with
+folders, and more than 15 items. On Windows 11 the entry is under "Show more
 options". The exe is not signed, so SmartScreen may warn the first time it is run.
 
 The Windows build embeds a manifest and version info from the `rsrc_windows_*.syso` files, which `go build`

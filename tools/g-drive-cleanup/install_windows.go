@@ -91,7 +91,11 @@ func installMenu() error {
 	if err != nil {
 		return err
 	}
-	if err := setValues(menuKey, map[string]string{"MUIVerb": appName, "SubCommands": ""}); err != nil {
+	// Player on the parent too: Explorer decides on the parent whether to show the menu at all.
+	// Without it, the menu is missing for mixed selections (files of different types, files
+	// with folders) and for more than 15 items.
+	if err := setValues(menuKey, map[string]string{"MUIVerb": appName, "SubCommands": "",
+		"MultiSelectModel": "Player"}); err != nil {
 		return err
 	}
 	for i, v := range verbs {
