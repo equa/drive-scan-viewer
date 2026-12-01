@@ -39,23 +39,14 @@ g-drive-cleanup.py --restore cfd         # back again (--from archive|trash if i
 adds a timestamp to the name. Moves are plain renames and fail rather than copy across drives. Each move is
 logged to `cleanup.log` in the archive or trash folder.
 
-`tools/g-drive-cleanup.ps1` does the same for Windows users without Python, with PowerShell-style options
-(`-Archive`, `-Trash`, `-Restore`, `-From`, `-KeepBoth`, `-DryRun`):
-
-```powershell
-cd G:\Users\x\Projects\A
-powershell -ExecutionPolicy Bypass -File \path\to\g-drive-cleanup.ps1 -Archive cfd docs
-```
-
-`-ExecutionPolicy Bypass` is only needed where script execution is restricted (the default on Windows);
-`Get-Help .\g-drive-cleanup.ps1 -Full` shows the options.
-
 ### Right-click menu on Windows
 
-`tools/g-drive-cleanup/` is a Go version for people who never open a terminal. It adds a "G-drive cleanup"
-entry to the Explorer right-click menu for files and folders, with "Move to archive", "Move to trash" and
-"Restore to original place" (for an item picked inside `0_ARCHIVE___` or `0_TRASH___`). It asks once before
-moving, also when many items are selected, and shows errors in a dialog. Unlike the scripts it never refuses
+`tools/g-drive-cleanup/` is a Go version for people who never open a terminal. It adds three
+entries to the Explorer right-click menu for files and folders: "G-drive: Move to archive", "G-drive: Move to
+trash" and "G-drive: Restore to original place" (for an item picked inside `0_ARCHIVE___` or `0_TRASH___`).
+They are plain entries rather than a sub-menu, because Windows 11 breaks a sub-menu when items of different
+types are selected. It asks once before moving, also when many items are selected, and shows errors in a
+dialog. Unlike the Python script it never refuses
 a name clash: the moved item gets a timestamp added to its name instead.
 
 Build it with Go 1.22 or later (standard library only). Any OS can build for any other, so all three can
@@ -87,9 +78,9 @@ flag with `xattr -d com.apple.quarantine g-drive-cleanup-macos-arm64`, or build 
 Users double-click `g-drive-cleanup.exe` once and answer "Yes": it copies itself to
 `%LOCALAPPDATA%\Programs\g-drive-cleanup\` and adds the menu under `HKEY_CURRENT_USER`, so no admin rights are
 needed. Double-clicking it again offers to remove the menu; to update, remove it and then double-click the
-new exe to add it again. The menu shows for any selection, also files of mixed types, files together with
-folders, and more than 15 items. On Windows 11 the entry is under "Show more
-options". The exe is not signed, so SmartScreen may warn the first time it is run.
+new exe to add it again (`g-drive-cleanup.exe install` does both in one go). The entries show for any
+selection, also files of mixed types, files together with folders, and more than 15 items. On Windows 11
+they are under "Show more options". The exe is not signed, so SmartScreen may warn the first time it is run.
 
 The Windows build embeds a manifest and version info from the `rsrc_windows_*.syso` files, which `go build`
 picks up by itself. The manifest declares Windows 7–11 support, so Windows does not ask whether the program

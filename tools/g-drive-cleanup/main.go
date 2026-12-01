@@ -142,7 +142,8 @@ func question(verb string, paths []string) string {
 
 const installedText = `The right-click menu has been added.
 
-Right-click a file or folder on the drive and choose "` + appName + `".
+Right-click files or folders on the drive and choose "G-drive: Move to archive",
+"G-drive: Move to trash" or "G-drive: Restore to original place".
 On Windows 11, choose "Show more options" first.`
 
 // setup is what a double-click on the exe does.

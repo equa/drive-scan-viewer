@@ -12,7 +12,13 @@ import (
 	"unsafe"
 )
 
+// One top-level entry per verb, named <menuKey>.<verb>. A flyout menu under menuKey (used
+// before) breaks for mixed selections: Explorer then also puts it in the Windows 11 menu with
+// an empty flyout.
 const menuKey = `Software\Classes\AllFilesystemObjects\shell\GDriveCleanup`
+
+// menuPrefix starts each entry, so the three are seen to belong together
+const menuPrefix = "G-drive: "
 
 var (
 	advapi32        = syscall.NewLazyDLL("advapi32.dll")
@@ -23,14 +29,25 @@ var (
 
 const errorFileNotFound = 2
 
-func menuInstalled() bool {
-	var h syscall.Handle
-	key, _ := syscall.UTF16PtrFromString(menuKey)
-	if syscall.RegOpenKeyEx(syscall.HKEY_CURRENT_USER, key, 0, syscall.KEY_READ, &h) != nil {
-		return false
+// menuKeys lists every key install may have made, the old flyout menu included.
+func menuKeys() []string {
+	keys := []string{menuKey}
+	for _, v := range verbs {
+		keys = append(keys, menuKey+"."+v.name)
 	}
-	syscall.RegCloseKey(h)
-	return true
+	return keys
+}
+
+func menuInstalled() bool {
+	for _, k := range menuKeys() {
+		var h syscall.Handle
+		key, _ := syscall.UTF16PtrFromString(k)
+		if syscall.RegOpenKeyEx(syscall.HKEY_CURRENT_USER, key, 0, syscall.KEY_READ, &h) == nil {
+			syscall.RegCloseKey(h)
+			return true
+		}
+	}
+	return false
 }
 
 // setValues creates key and sets its string values; the name "" is the key's default value.
@@ -91,18 +108,15 @@ func installMenu() error {
 	if err != nil {
 		return err
 	}
-	// Player on the parent too: Explorer decides on the parent whether to show the menu at all.
-	// Without it, the menu is missing for mixed selections (files of different types, files
-	// with folders) and for more than 15 items.
-	if err := setValues(menuKey, map[string]string{"MUIVerb": appName, "SubCommands": "",
-		"MultiSelectModel": "Player"}); err != nil {
+	// Replaces an older install, also the flyout menu
+	if err := uninstallMenu(); err != nil {
 		return err
 	}
-	for i, v := range verbs {
-		// Sub-menu entries are listed in key name order, hence the number
-		key := fmt.Sprintf(`%s\shell\%d%s`, menuKey, i+1, v.name)
-		// Player: allow more than 15 selected items; Explorer still starts one process per item
-		if err := setValues(key, map[string]string{"MUIVerb": v.label, "MultiSelectModel": "Player"}); err != nil {
+	for _, v := range verbs {
+		key := menuKey + "." + v.name
+		// Player: show for any selection, also mixed types and more than 15 items;
+		// Explorer still starts one process per item
+		if err := setValues(key, map[string]string{"MUIVerb": menuPrefix + v.label, "MultiSelectModel": "Player"}); err != nil {
 			return err
 		}
 		if err := setValues(key+`\command`, map[string]string{"": fmt.Sprintf(`"%s" %s "%%1"`, exe, v.name)}); err != nil {
@@ -113,10 +127,12 @@ func installMenu() error {
 }
 
 func uninstallMenu() error {
-	k, _ := syscall.UTF16PtrFromString(menuKey)
-	r, _, _ := regDeleteTreeW.Call(uintptr(syscall.HKEY_CURRENT_USER), uintptr(unsafe.Pointer(k)))
-	if r != 0 && r != errorFileNotFound {
-		return fmt.Errorf("registry %s: %w", menuKey, syscall.Errno(r))
+	for _, key := range menuKeys() {
+		k, _ := syscall.UTF16PtrFromString(key)
+		r, _, _ := regDeleteTreeW.Call(uintptr(syscall.HKEY_CURRENT_USER), uintptr(unsafe.Pointer(k)))
+		if r != 0 && r != errorFileNotFound {
+			return fmt.Errorf("registry %s: %w", key, syscall.Errno(r))
+		}
 	}
 	return nil
 }
