@@ -197,3 +197,15 @@ func TestBatchChild(t *testing.T) {
 		os.Stdout.WriteString("BATCH " + strings.Join(batch, ",") + "\n")
 	}
 }
+
+func TestCheckRoots(t *testing.T) {
+	root := drive(t, "Users/x/a", "Users/x/b")
+	outside := filepath.Join(filepath.Dir(root), "elsewhere")
+	if err := checkRoots([]string{at(root, "Users/x/a"), at(root, trashDir+"/Users/x/b")}); err != nil {
+		t.Error(err)
+	}
+	err := checkRoots([]string{at(root, "Users/x/a"), outside})
+	if err == nil || !strings.Contains(err.Error(), "nothing was moved: 1 of 2") || !strings.Contains(err.Error(), outside) {
+		t.Errorf("got %v", err)
+	}
+}

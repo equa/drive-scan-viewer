@@ -9,8 +9,11 @@
 //	g-drive-cleanup.exe                       ask to add or remove the right-click menu
 //	g-drive-cleanup.exe install | uninstall   the same without asking
 //	g-drive-cleanup.exe [-y] archive|trash|restore PATH...
+//	g-drive-cleanup-cli.exe prune [--dir D] [--keep 7] [--monthly 12] [--suffix msi] [--list] [--apply]
 //
-// -y skips the question before moving.
+// -y skips the question before moving. prune (in prune.go) thins out build installers in one
+// folder; use the console build g-drive-cleanup-cli.exe for it on Windows, to see its output.
+// The Linux and macOS builds take the same commands (no right-click menu) and show their own name.
 package main
 
 import (
@@ -19,6 +22,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 const appName = "G-drive cleanup"
@@ -29,10 +33,23 @@ var verbs = []struct{ name, label string }{
 	{"restore", "Restore to original place"},
 }
 
-const usage = `Usage:
+// progName is the name this binary was started as, e.g. g-drive-cleanup-linux.
+func progName() string { return filepath.Base(os.Args[0]) }
+
+func usageText() string {
+	if windows {
+		return `Usage:
   g-drive-cleanup.exe                       add or remove the right-click menu
   g-drive-cleanup.exe install | uninstall
-  g-drive-cleanup.exe [-y] archive|trash|restore PATH...`
+  g-drive-cleanup.exe [-y] archive|trash|restore PATH...
+  g-drive-cleanup-cli.exe prune -h          thin out build installers in one folder
+                                            (console build, to see its output)`
+	}
+	return "Usage:\n" +
+		"  " + progName() + " [-y] archive|trash|restore PATH...\n" +
+		"  " + progName() + " prune -h      thin out build installers in one folder\n\n" +
+		"The right-click menu (install | uninstall) is only available in the Windows build."
+}
 
 const maxListed = 12
 
@@ -42,14 +59,21 @@ func main() {
 
 func run() int {
 	yes := flag.Bool("y", false, "do not ask before moving")
-	flag.Usage = func() { showInfo(usage) }
+	flag.Usage = func() { showInfo(usageText()) }
 	flag.Parse()
 	args := flag.Args()
 
 	if len(args) == 0 {
+		if !windows { // no right-click menu to set up
+			showInfo(usageText())
+			return 2
+		}
 		return setup()
 	}
 	verb, paths := args[0], args[1:]
+	if verb == "prune" {
+		return runPrune(paths, *yes, os.Stdout, time.Now())
+	}
 	switch verb {
 	case "install":
 		return report(installMenu(), installedText)
@@ -57,11 +81,11 @@ func run() int {
 		return report(uninstallMenu(), "The right-click menu has been removed.")
 	case "archive", "trash", "restore":
 	default:
-		showError("unknown command " + verb + "\n\n" + usage)
+		showError("unknown command " + verb + "\n\n" + usageText())
 		return 2
 	}
 	if len(paths) == 0 {
-		showError("no files or folders given\n\n" + usage)
+		showError("no files or folders given\n\n" + usageText())
 		return 2
 	}
 
@@ -84,6 +108,11 @@ func run() int {
 	if len(batch) == 0 {
 		return 0 // another process handles these
 	}
+	// Before asking: everything must be on a drive with both marker folders at the top
+	if err := checkRoots(batch); err != nil {
+		showError(err.Error())
+		return 1
+	}
 	if !*yes && !ask(question(verb, batch)) {
 		return 0
 	}
@@ -100,6 +129,25 @@ func run() int {
 		return 1
 	}
 	return 0
+}
+
+// checkRoots fails, naming the items, if any path is not on a drive with a top found by findRoot.
+func checkRoots(paths []string) error {
+	var bad []string
+	for _, p := range paths {
+		if _, err := findRoot(p); err != nil {
+			bad = append(bad, p)
+		}
+	}
+	if bad == nil {
+		return nil
+	}
+	list := bad
+	if len(list) > maxListed {
+		list = append(list[:maxListed:maxListed], fmt.Sprintf("... and %d more", len(bad)-maxListed))
+	}
+	return fmt.Errorf("nothing was moved: %d of %d are not on a drive with %s and %s folders at the top:\n\n    %s",
+		len(bad), len(paths), archiveDir, trashDir, strings.Join(list, "\n    "))
 }
 
 func apply(verb, path string) error {

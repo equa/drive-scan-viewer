@@ -13,3 +13,7 @@ data/*
 *.exe
 g-drive-cleanup-linux
 g-drive-cleanup-macos-*
+# build outputs (bld.sh)
+*.exe
+g-drive-cleanup-linux
+g-drive-cleanup-macos-*
