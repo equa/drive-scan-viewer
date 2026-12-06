@@ -86,7 +86,9 @@ def run_scanner(root: Path, json_output: Path) -> bool:
 
 
 def scan_subdirs(root: Path, data_dir: Path, max_dirs: int | None = None) -> int:
-    dirs = [d for d in sub_dirs_iter(root) if not d.name.startswith(".")]
+    def skip_dir(name):
+        return name.startswith(".") or name.startswith("0_TRASH")
+    dirs = [d for d in sub_dirs_iter(root) if not skip_dir(d.name)]
     if max_dirs is not None and max_dirs < len(dirs):
         dirs = sorted(random.sample(dirs, max_dirs))
         log.info("Test mode: scanning %d random dirs: %s", max_dirs, ", ".join(d.name for d in dirs))
