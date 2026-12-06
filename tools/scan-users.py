@@ -21,6 +21,9 @@ log = logging.getLogger("scan-users")
 # Default ROOT when none is given; set this to your NAS mount
 DEFAULT_ROOT = Path("/<drive path>/Users")
 
+# Trash folders (made by g-drive-cleanup) are never scanned, at any level
+TRASH_PREFIX = "0_TRASH"
+
 
 def clean_name(name: str) -> str:
     # Turn accented chars into plain ASCII (é → e, ü → u), drop what can't convert
@@ -29,6 +32,10 @@ def clean_name(name: str) -> str:
     name = re.sub(r"[^A-Za-z0-9._-]", "", name)      # drop everything else
     name = re.sub(r"_+", "_", name).strip("._")      # collapse repeats, trim ends
     return name or "unnamed"
+
+
+def skip_dir(name: str) -> bool:
+    return name.startswith(".") or name.startswith(TRASH_PREFIX)
 
 
 def sub_dirs_iter(root: Path):
@@ -60,7 +67,9 @@ def run_scanner(root: Path, json_output: Path) -> bool:
     # Write to a .part file and rename when done, so the web app never sees a half-written scan
     tmp_output = json_output.with_name(json_output.name + ".part")
     # -0: no progress UI, so captured stdout stays readable
-    cmd = ["nice", "-19", "ncdu", "-0", "-e", "-x", "-o", str(tmp_output), str(root)]
+    # --exclude: trash folders inside the scanned tree (e.g. with --as-one) show up as excluded, size 0
+    cmd = ["nice", "-19", "ncdu", "-0", "-e", "-x", "--exclude", TRASH_PREFIX + "*",
+           "-o", str(tmp_output), str(root)]
     log.info("Scanning %s -> %s", root, json_output.name)
     start = time.monotonic()
     try:
@@ -86,8 +95,6 @@ def run_scanner(root: Path, json_output: Path) -> bool:
 
 
 def scan_subdirs(root: Path, data_dir: Path, max_dirs: int | None = None) -> int:
-    def skip_dir(name):
-        return name.startswith(".") or name.startswith("0_TRASH")
     dirs = [d for d in sub_dirs_iter(root) if not skip_dir(d.name)]
     if max_dirs is not None and max_dirs < len(dirs):
         dirs = sorted(random.sample(dirs, max_dirs))
@@ -105,6 +112,9 @@ def scan_one(root: Path, data_dir: Path) -> int:
     if not root.is_dir():
         raise NotADirectoryError(f"not a directory: {root}")
     root = Path(os.path.normpath(root.absolute()))  # so "." and ".." get a real name
+    if root.name.startswith(TRASH_PREFIX):
+        log.warning("Skipping %s: trash folder", root)
+        return 0
     return 0 if run_scanner(root, data_dir / (clean_name(root.name) + ".json")) else 1
 
 

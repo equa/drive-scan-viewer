@@ -16,6 +16,8 @@ every user directory) and logs to `DATA_DIR/scan-users.log`. Each file is rename
 scan is done. `--max-dirs N` scans only N randomly chosen sub-folders, for a trial run.
 `--as-one` scans `ROOT` itself into a single file named after it, for example to re-scan one user:
 it gets the same file name as in a full run, so it replaces that user's previous scan.
+Trash folders (`0_TRASH*`) are always left out: skipped as sub-folders, excluded inside a scanned tree
+(they show as "excluded" with size 0), and an `--as-one` ROOT that is one is not scanned.
 
 Any `*.json` or `*.json.gz` file under `data/` (subfolders included) appears in the scan picker.
 You can select several at once: they are shown side by side under an "All selected scans" root.
